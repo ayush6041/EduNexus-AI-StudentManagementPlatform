@@ -63,4 +63,7 @@ public class User {
     @OneToOne
     @JoinColumn(name = "teacher_id", unique = true)
     private Teacher teacher;
+
+    @Column(nullable = false)
+    private int tokenVersion = 0;
 }

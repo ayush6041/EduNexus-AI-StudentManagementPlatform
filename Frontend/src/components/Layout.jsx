@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import CommandPalette from './CommandPalette'
 import { Avatar } from './ui'
+import ChatWidget from './ChatWidget'
 
 const STAFF = [
   { label: 'Overview', items: [{ to: '/dashboard', text: 'Dashboard', icon: LayoutDashboard }] },
@@ -148,6 +149,7 @@ export default function Layout() {
         </div>
       </div>
       {isStaff && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />}
+                <ChatWidget isStaff={isStaff} />
     </>
   )
 }

@@ -8,8 +8,8 @@ public final class PasswordPolicy {
     }
 
     public static void validate(String password) {
-        if (password == null || password.length() < 8) {
-            throw ApiException.badRequest("Password must be at least 8 characters long");
+        if (password == null || password.length() < 12) {
+            throw ApiException.badRequest("Password must be at least 12 characters long");
         }
         if (password.length() > 72) {
             throw ApiException.badRequest("Password must be at most 72 characters long");

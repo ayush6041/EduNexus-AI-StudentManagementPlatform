@@ -32,4 +32,9 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             group by a.student.id
             """)
     List<Object[]> summarize(@Param("ids") Collection<Long> ids);
+    List<Attendance> findByStudent_ClassSection_IdAndAttendanceDateBetweenOrderByAttendanceDateAsc(
+            Long classId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
 }

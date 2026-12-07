@@ -170,4 +170,54 @@ public final class Dtos {
 
     public record AuditResponse(Long id, String actor, String action, String details, LocalDateTime createdAt) {
     }
+
+    // ------------------------------------------------------------- chat------------------------
+
+// ------------------------------------------------------------- chat
+
+    public record ChatRequest(
+            @NotBlank @Size(max = 1000) String message
+    ) {
+    }
+
+    public record ChatAttendanceResult(
+            StudentResponse student,
+            AttendanceSummary attendance
+    ) {
+    }
+    public record ChatDailyAttendanceStudent(
+            Long studentId,
+            String name,
+            String admissionNo,
+            AttendanceStatus status
+    ) {
+    }
+
+    public record ChatDailyAttendanceResult(
+            String className,
+            LocalDate date,
+            long present,
+            long absent,
+            long late,
+            long unmarked,
+            List<ChatDailyAttendanceStudent> students
+    ) {
+    }
+
+    public record ChatMarkResult(
+            StudentResponse student,
+            MarkResponse mark,
+            double percentage
+    ) {
+    }
+
+    public record ChatResponse(
+            String reply,
+            List<StudentResponse> students,
+            List<ChatAttendanceResult> attendance,
+            List<ChatMarkResult> marks,
+            List<ChatDailyAttendanceResult> dailyAttendance
+    ) {
+    }
+
 }

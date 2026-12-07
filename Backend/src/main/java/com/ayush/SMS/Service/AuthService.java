@@ -86,7 +86,7 @@ public class AuthService {
         }
 
         if (user.isMustChangePassword() && user.getTempPasswordExpiry() != null
-                && user.getTempPasswordExpiry().isBefore(now)) {
+                && !user.getTempPasswordExpiry().isAfter(now)) {
             throw ApiException.forbidden(
                     "Your temporary password has expired. Please ask your teacher or admin to resend your credentials.");
         }
@@ -115,6 +115,7 @@ public class AuthService {
         }
 
         user.setPassword(encoder.encode(request.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         user.setMustChangePassword(false);
         user.setTempPasswordExpiry(null);
         user.setPasswordChangedAt(LocalDateTime.now());
@@ -144,10 +145,11 @@ public class AuthService {
         rateLimiter.check("reset:" + request.email().trim().toLowerCase(), 10, FIFTEEN_MIN);
         PasswordPolicy.validate(request.newPassword());
 
-        User user = userRepo.findByEmailIgnoreCase(request.email().trim()).orElseThrow(this::invalidOtp);
-
+        User user = userRepo.findByEmailIgnoreCase(request.email().trim())
+                .filter(User::isEnabled)
+                .orElseThrow(this::invalidOtp);
         if (user.getResetOtpHash() == null || user.getOtpExpiry() == null
-                || user.getOtpExpiry().isBefore(LocalDateTime.now())) {
+                || !user.getOtpExpiry().isAfter(LocalDateTime.now())) {
             throw invalidOtp();
         }
         if (user.getOtpAttempts() >= otpMaxAttempts) {
@@ -164,7 +166,13 @@ public class AuthService {
             throw invalidOtp();
         }
 
+        if (encoder.matches(request.newPassword(), user.getPassword())) {
+            throw ApiException.badRequest(
+                    "New password must be different from the current password"
+            );
+        }
         user.setPassword(encoder.encode(request.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         user.setMustChangePassword(false);
         user.setTempPasswordExpiry(null);
         user.setPasswordChangedAt(LocalDateTime.now());

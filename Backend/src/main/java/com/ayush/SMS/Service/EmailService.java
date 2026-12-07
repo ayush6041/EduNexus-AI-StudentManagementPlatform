@@ -70,7 +70,7 @@ public class EmailService {
             message.setText(body);
             sender.send(message);
         } catch (Exception ex) {
-            log.error("Failed to send email to {}: {}", to, ex.getMessage());
+            log.error("Failed to send email to {}: {}", to, ex.getMessage(),ex);
         }
     }
 }

@@ -78,3 +78,7 @@ export const MeApi = {
   notices: () => data(api.get('/api/me/notices')),
   holidays: () => data(api.get('/api/me/holidays')),
 }
+export const ChatApi = {
+  ask: (message, student) =>
+    data(api.post(student ? '/api/me/chat' : '/api/chat', { message }, { timeout: 130000 })),
+}

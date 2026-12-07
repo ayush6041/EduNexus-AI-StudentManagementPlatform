@@ -1,3 +1,4 @@
+
 package com.ayush.SMS.Controller;
 
 import com.ayush.SMS.DTO.Dtos.*;
@@ -10,8 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.nio.charset.StandardCharsets;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @RestController
 @RequestMapping("/api/students")
@@ -36,15 +36,20 @@ public class StudentController {
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam(required = false) String q,
-                                         @RequestParam(required = false) Long classId,
-                                         @RequestParam(required = false) Double minAttendance,
-                                         @RequestParam(required = false) Double maxAttendance) {
-        String csv = service.exportCsv(q, classId, minAttendance, maxAttendance);
+    public ResponseEntity<StreamingResponseBody> export(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Long classId,
+            @RequestParam(required = false) Double minAttendance,
+            @RequestParam(required = false) Double maxAttendance) {
+
+        StreamingResponseBody stream = outputStream ->
+                service.exportCsv(q, classId, minAttendance, maxAttendance, outputStream);
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"students.csv\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"students.csv\"")
                 .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-                .body(csv.getBytes(StandardCharsets.UTF_8));
+                .body(stream);
     }
 
     @GetMapping("/{id}")

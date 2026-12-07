@@ -30,16 +30,31 @@ public class JwtService {
         if (secret.startsWith("DEV-ONLY")) {
             log.warn("Using the built-in development JWT secret. Set JWT_SECRET before deploying.");
         }
+        if (expirationMinutes <= 0) {
+            throw new IllegalStateException(
+                    "app.jwt.expiration-minutes must be greater than 0"
+            );
+        }
+
         this.key = Keys.hmacShaKeyFor(bytes);
-        this.expirationMillis = expirationMinutes * 60_000L;
+
+        try {
+            this.expirationMillis = Math.multiplyExact(expirationMinutes, 60_000L);
+        } catch (ArithmeticException e) {
+            throw new IllegalStateException(
+                    "app.jwt.expiration-minutes value is too large"
+            );
+        };
     }
 
     public String generateToken(User user) {
         Date now = new Date();
+
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("role", user.getRole().name())
                 .claim("uid", user.getId())
+                .claim("tokenVersion", user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMillis))
                 .signWith(key)

@@ -14,9 +14,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
@@ -42,7 +39,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return "OPTIONS".equalsIgnoreCase(request.getMethod()) || PUBLIC_PATHS.contains(request.getRequestURI());
+        String path = request.getServletPath();
+
+        return "OPTIONS".equalsIgnoreCase(request.getMethod())
+                || PUBLIC_PATHS.contains(path);
     }
 
     @Override
@@ -59,8 +59,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if (user == null || !user.isEnabled()
                         || !user.getRole().name().equals(claims.get("role", String.class))
-                        || issuedBeforePasswordChange(claims, user)) {
-                    ErrorWriter.write(response, 401, "UNAUTHORIZED", "Session is no longer valid. Please sign in again.");
+                        || !Integer.valueOf(user.getTokenVersion()).equals(
+                        claims.get("tokenVersion", Integer.class))){
+
+                    ErrorWriter.write(
+                            response,
+                            401,
+                            "UNAUTHORIZED",
+                            "Session is no longer valid. Please sign in again."
+                    );
                     return;
                 }
             } catch (JwtException | IllegalArgumentException ex) {
@@ -68,7 +75,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            if (user.isMustChangePassword() && !ALLOWED_WHILE_CHANGING.contains(request.getRequestURI())) {
+            if (user.isMustChangePassword() && !ALLOWED_WHILE_CHANGING.contains(request.getServletPath())) {
                 ErrorWriter.write(response, 403, "PASSWORD_CHANGE_REQUIRED",
                         "You must change your temporary password before continuing.");
                 return;
@@ -82,12 +89,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private boolean issuedBeforePasswordChange(Claims claims, User user) {
-        if (user.getPasswordChangedAt() == null || claims.getIssuedAt() == null) {
-            return false;
-        }
-        Instant changedAt = user.getPasswordChangedAt().atZone(ZoneId.systemDefault())
-                .toInstant().truncatedTo(ChronoUnit.SECONDS);
-        return claims.getIssuedAt().toInstant().isBefore(changedAt);
-    }
+//    private boolean issuedBeforePasswordChange(Claims claims, User user) {
+//        if (user.getPasswordChangedAt() == null || claims.getIssuedAt() == null) {
+//            return false;
+//        }
+//        Instant changedAt = user.getPasswordChangedAt().atZone(ZoneId.systemDefault())
+//                .toInstant().truncatedTo(ChronoUnit.SECONDS);
+//        return claims.getIssuedAt().toInstant().isBefore(changedAt);
+//    }
 }
